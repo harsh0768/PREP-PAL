@@ -1,0 +1,16 @@
+{
+  "name": "UserProgress",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "flashcardId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "userId",
+    "flashcardId"
+  ]
+}

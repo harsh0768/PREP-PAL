@@ -1,0 +1,155 @@
+import React, { useState, useEffect } from "react";
+import { User } from '@/entities/User';
+import { Flashcard } from '@/entities/Flashcard';
+import { UserProgress } from '@/entities/UserProgress';
+import { useNavigate, Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { Loader2, User as UserIcon, Code, Megaphone, BarChart3, Star, ArrowRight, Briefcase, Share2, Palette, Server, DollarSign, Users } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+const categories = [
+  { id: "personal_round", label: "Personal", icon: UserIcon, color: "#6366F1" },
+  { id: "software_engineering", label: "Software Engineering", icon: Code, color: "#8B5CF6" },
+  { id: "system_design", label: "System Design", icon: Share2, color: "#A78BFA" },
+  { id: "product_management", label: "Product Management", icon: Briefcase, color: "#EC4899" },
+  { id: "ui_ux_design", label: "UI/UX Design", icon: Palette, color: "#F472B6" },
+  { id: "marketing", label: "Marketing", icon: Megaphone, color: "#EF4444" },
+  { id: "sales", label: "Sales", icon: DollarSign, color: "#F97316" },
+  { id: "data_science", label: "Data Science", icon: BarChart3, color: "#10B981" },
+  { id: "devops", label: "DevOps", icon: Server, color: "#0EA5E9" },
+  { id: "human_resources", label: "Human Resources", icon: Users, color: "#F59E0B" }
+];
+
+export default function HomePage() {
+    const navigate = useNavigate();
+    const [user, setUser] = useState(null);
+    const [stats, setStats] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const checkAuthAndLoadData = async () => {
+            try {
+                const currentUser = await User.me();
+                setUser(currentUser);
+                
+                const [allCards, progressRecords] = await Promise.all([
+                    Flashcard.list(),
+                    UserProgress.filter({ userId: currentUser.id })
+                ]);
+
+                const progressMap = new Map(progressRecords.map(p => [p.flashcardId, true]));
+
+                const categoryStats = categories.map(category => {
+                    const cardsInCategory = allCards.filter(c => c.category === category.id);
+                    const masteredInCategory = cardsInCategory.filter(c => progressMap.has(c.id)).length;
+                    return {
+                        name: category.label,
+                        total: cardsInCategory.length,
+                        mastered: masteredInCategory,
+                        color: category.color,
+                        id: category.id
+                    };
+                });
+
+                setStats(categoryStats);
+                setIsLoading(false);
+            } catch (error) {
+                navigate(createPageUrl('Login'));
+            }
+        };
+        checkAuthAndLoadData();
+    }, [navigate]);
+
+    if (isLoading) {
+        return (
+            <div className="flex justify-center items-center h-full">
+                <Loader2 className="w-12 h-12 animate-spin text-indigo-400" />
+            </div>
+        );
+    }
+    
+    const totalMastered = stats.reduce((acc, curr) => acc + curr.mastered, 0);
+    const totalCards = stats.reduce((acc, curr) => acc + curr.total, 0);
+    const overallPercentage = totalCards > 0 ? Math.round((totalMastered / totalCards) * 100) : 0;
+
+    return (
+        <div className="p-4 sm:p-8 overflow-y-auto h-full">
+            <h1 className="text-3xl font-bold text-white mb-2">Welcome back, {user?.full_name?.split(' ')[0]}!</h1>
+            <p className="text-slate-400 mb-8">Ready to ace your next interview? Let's get started.</p>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <Card className="lg:col-span-2 bg-slate-800/50 border-slate-700 text-white">
+                    <CardHeader>
+                        <CardTitle>Category Progress</CardTitle>
+                    </CardHeader>
+                    <CardContent className="h-64">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={stats} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#475569" />
+                                <XAxis dataKey="name" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} interval={0} angle={-30} textAnchor="end" height={70} />
+                                <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
+                                <Tooltip
+                                    contentStyle={{
+                                        backgroundColor: '#1E293B',
+                                        borderColor: '#334155',
+                                        color: '#CBD5E1',
+                                    }}
+                                    cursor={{ fill: 'rgba(124, 58, 237, 0.1)' }}
+                                />
+                                <Bar dataKey="mastered" name="Mastered" radius={[4, 4, 0, 0]}>
+                                    {stats.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                </Card>
+                <Card className="bg-slate-800/50 border-slate-700 text-white flex flex-col items-center justify-center text-center p-6">
+                     <div className="text-7xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent mb-2">
+                        {overallPercentage}%
+                    </div>
+                    <p className="text-slate-300 text-lg mb-4">Overall Mastery</p>
+                    <p className="text-slate-400 text-sm">{totalMastered} of {totalCards} cards mastered</p>
+                </Card>
+            </div>
+
+            <div>
+                <h2 className="text-2xl font-bold text-white mb-4">Choose Your Path</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {stats.map(category => {
+                        const Icon = categories.find(c => c.id === category.id)?.icon;
+                        const percentage = category.total > 0 ? Math.round((category.mastered / category.total) * 100) : 0;
+                        return (
+                            <Link to={createPageUrl(`Practice?category=${category.id}`)} key={category.id}>
+                                <Card className="bg-slate-800/50 border-slate-700 text-white hover:bg-slate-700/50 hover:border-indigo-500 transition-all duration-300 group">
+                                    <CardContent className="p-6">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <div className="flex items-center gap-3 mb-2">
+                                                    {Icon && <Icon className="w-6 h-6" style={{color: category.color}} />}
+                                                    <CardTitle className="text-xl">{category.name}</CardTitle>
+                                                </div>
+                                                <p className="text-slate-400">{`Total cards: ${category.total}`}</p>
+                                            </div>
+                                            <div className="flex items-center gap-2 text-slate-300 group-hover:text-indigo-400 transition-colors">
+                                                Start <ArrowRight className="w-4 h-4" />
+                                            </div>
+                                        </div>
+                                        <div className="mt-4">
+                                            <p className="text-sm text-slate-400 mb-1">{percentage}% Mastered</p>
+                                            <div className="w-full bg-slate-700 rounded-full h-2.5">
+                                                <div className="h-2.5 rounded-full" style={{ width: `${percentage}%`, backgroundColor: category.color }}></div>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+    );
+}

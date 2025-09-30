@@ -1,0 +1,152 @@
+
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ChevronLeft, ChevronRight, RotateCcw, CheckCircle, Star } from "lucide-react";
+
+export default function FlashcardDisplay({ 
+  flashcard, 
+  currentIndex, 
+  totalCards, 
+  onPrevious, 
+  onNext,
+  onMarkAsMastered,
+  isMastered
+}) {
+  const [isFlipped, setIsFlipped] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsFlipped(false);
+  }, [currentIndex]);
+
+  const handleFlip = () => {
+    setIsFlipped(!isFlipped);
+  };
+
+  if (!flashcard) {
+    return (
+      <div className="text-center py-20">
+        <div className="text-slate-400 text-lg">No flashcards available for this category</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      {/* Card Counter */}
+      <div className="text-center mb-6 flex justify-center items-center gap-4">
+        <div className="inline-flex items-center gap-2 bg-slate-800 rounded-full px-4 py-2 border border-slate-700">
+          <span className="text-sm text-slate-300">
+            Card {currentIndex + 1} of {totalCards}
+          </span>
+        </div>
+        {isMastered && (
+            <div className="inline-flex items-center gap-2 text-emerald-400">
+                <CheckCircle className="w-5 h-5" />
+                <span className="font-medium text-sm">Mastered</span>
+            </div>
+        )}
+      </div>
+
+      {/* Flashcard */}
+      <div className="perspective-1000 mb-8">
+        <div 
+          className={`
+            relative w-full h-96 transition-transform duration-700 transform-style-preserve-3d
+            ${isFlipped ? 'rotate-y-180' : ''}
+          `}
+        >
+          {/* Front of card (Question) */}
+          <Card 
+            className="absolute inset-0 backface-hidden bg-gradient-to-br from-slate-800 to-slate-900 border-slate-700 shadow-2xl flex flex-col"
+            onClick={handleFlip}
+          >
+            <div className="flex-1 flex flex-col justify-center items-center p-8 text-center cursor-pointer">
+              <div className="mb-4">
+                <div className="inline-flex items-center gap-2 bg-indigo-600 text-white px-3 py-1 rounded-full text-sm">
+                  Question
+                </div>
+              </div>
+              <h2 className="text-xl md:text-2xl font-semibold text-white leading-relaxed">
+                {flashcard.question}
+              </h2>
+              <div className="mt-6 text-slate-400 text-sm flex items-center gap-2">
+                <RotateCcw className="w-4 h-4" />
+                Click to flip
+              </div>
+            </div>
+          </Card>
+
+          {/* Back of card (Answer) */}
+          <Card className="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-900 to-purple-900 border-indigo-700 shadow-2xl flex flex-col">
+            <div 
+                className="flex-1 flex flex-col justify-center items-center p-8 text-center cursor-pointer"
+                onClick={handleFlip}
+            >
+              <div className="mb-4">
+                <div className="inline-flex items-center gap-2 bg-purple-600 text-white px-3 py-1 rounded-full text-sm">
+                  Answer
+                </div>
+              </div>
+              <div className="text-lg md:text-xl text-white leading-relaxed whitespace-pre-line">
+                {flashcard.answer}
+              </div>
+              <div className="mt-6 text-indigo-300 text-sm flex items-center gap-2">
+                <RotateCcw className="w-4 h-4" />
+                Click to flip back
+              </div>
+            </div>
+            <div className="p-4 border-t border-indigo-800/50">
+                <Button 
+                    onClick={(e) => {
+                        e.stopPropagation(); // prevent card from flipping
+                        onMarkAsMastered(flashcard.id);
+                    }}
+                    disabled={isMastered}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-500/50 disabled:cursor-not-allowed text-white"
+                >
+                    <Star className="w-4 h-4 mr-2" />
+                    {isMastered ? 'Mastered!' : 'Mark as Mastered'}
+                </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <div className="flex justify-center gap-4">
+        <Button
+          onClick={onPrevious}
+          disabled={currentIndex === 0}
+          className="bg-slate-800 hover:bg-slate-700 border border-slate-600 disabled:opacity-30"
+        >
+          <ChevronLeft className="w-4 h-4 mr-2" />
+          Previous
+        </Button>
+        <Button
+          onClick={onNext}
+          disabled={currentIndex === totalCards - 1}
+          className="bg-slate-800 hover:bg-slate-700 border border-slate-600 disabled:opacity-30"
+        >
+          Next
+          <ChevronRight className="w-4 h-4 ml-2" />
+        </Button>
+      </div>
+
+      <style jsx>{`
+        .perspective-1000 {
+          perspective: 1000px;
+        }
+        .transform-style-preserve-3d {
+          transform-style: preserve-3d;
+        }
+        .backface-hidden {
+          backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+          transform: rotateY(180deg);
+        }
+      `}</style>
+    </div>
+  );
+}

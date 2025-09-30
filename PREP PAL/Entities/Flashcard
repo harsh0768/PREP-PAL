@@ -1,0 +1,45 @@
+{
+  "name": "Flashcard",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "personal_round",
+        "software_engineering",
+        "marketing",
+        "data_science",
+        "product_management",
+        "system_design",
+        "ui_ux_design",
+        "devops",
+        "sales",
+        "human_resources"
+      ],
+      "description": "Interview category for the flashcard"
+    },
+    "question": {
+      "type": "string",
+      "description": "Interview question"
+    },
+    "answer": {
+      "type": "string",
+      "description": "Sample answer or key points"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "default": "medium",
+      "description": "Question difficulty level"
+    }
+  },
+  "required": [
+    "category",
+    "question",
+    "answer"
+  ]
+}

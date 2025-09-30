@@ -1,0 +1,155 @@
+import React, { useState, useRef, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Send, Bot, User, Loader2 } from "lucide-react";
+import { InvokeLLM } from "@/integrations/Core";
+
+export default function AIChatbot() {
+  const [messages, setMessages] = useState([
+    {
+      type: 'ai',
+      content: "Hi! I'm your AI Co-Pilot, here to help you ace your interviews! Ask me anything about interview preparation, behavioral questions, or get tips for specific roles. How can I help you today? 🚀"
+    }
+  ]);
+  const [inputValue, setInputValue] = useState("");
+  const [isThinking, setIsThinking] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSendMessage = async () => {
+    if (!inputValue.trim() || isThinking) return;
+
+    const userMessage = inputValue.trim();
+    setInputValue("");
+    
+    // Add user message
+    setMessages(prev => [...prev, { type: 'user', content: userMessage }]);
+    setIsThinking(true);
+
+    try {
+      const aiResponse = await InvokeLLM({
+        prompt: `You are an expert career coach and interview assistant named "AI Co-Pilot". You are helpful, concise, encouraging, and specialize in interview preparation. 
+
+        Your role is to:
+        - Help with interview preparation strategies
+        - Provide sample answers to behavioral questions
+        - Give tips for technical interviews
+        - Offer confidence-building advice
+        - Help practice common interview scenarios
+        - Provide industry-specific interview guidance
+
+        Keep responses conversational, encouraging, and actionable. Use emojis occasionally to be friendly.
+
+        User question: ${userMessage}`,
+      });
+
+      setMessages(prev => [...prev, { type: 'ai', content: aiResponse }]);
+    } catch (error) {
+      setMessages(prev => [...prev, { 
+        type: 'ai', 
+        content: "Sorry, I'm having trouble connecting right now. Please try again in a moment! 🤖" 
+      }]);
+    }
+
+    setIsThinking(false);
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  return (
+    <div className="w-full lg:w-80 bg-slate-800 border-l border-slate-700 flex flex-col h-full">
+      {/* Header */}
+      <div className="p-4 border-b border-slate-700">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full flex items-center justify-center">
+            <Bot className="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-white">AI Co-Pilot</h3>
+            <p className="text-xs text-slate-400">Interview Assistant</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {messages.map((message, index) => (
+          <div
+            key={index}
+            className={`flex gap-3 ${message.type === 'user' ? 'justify-end' : ''}`}
+          >
+            {message.type === 'ai' && (
+              <div className="w-6 h-6 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                <Bot className="w-3 h-3 text-white" />
+              </div>
+            )}
+            <div
+              className={`max-w-xs rounded-2xl px-4 py-2 text-sm leading-relaxed ${
+                message.type === 'user'
+                  ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
+                  : 'bg-slate-700 text-slate-100'
+              }`}
+            >
+              {message.content}
+            </div>
+            {message.type === 'user' && (
+              <div className="w-6 h-6 bg-slate-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                <User className="w-3 h-3 text-white" />
+              </div>
+            )}
+          </div>
+        ))}
+        
+        {isThinking && (
+          <div className="flex gap-3">
+            <div className="w-6 h-6 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+              <Bot className="w-3 h-3 text-white" />
+            </div>
+            <div className="bg-slate-700 rounded-2xl px-4 py-2 text-sm">
+              <div className="flex items-center gap-2 text-slate-300">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                Thinking...
+              </div>
+            </div>
+          </div>
+        )}
+        
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <div className="p-4 border-t border-slate-700">
+        <div className="flex gap-2">
+          <Input
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="Ask me anything..."
+            className="bg-slate-700 border-slate-600 text-white placeholder-slate-400 focus:border-indigo-500"
+            disabled={isThinking}
+          />
+          <Button
+            onClick={handleSendMessage}
+            disabled={!inputValue.trim() || isThinking}
+            className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 px-3"
+          >
+            <Send className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
